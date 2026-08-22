@@ -1,0 +1,8 @@
+POST http://localhost:8081/api/v1/clubs/members
+Content-Type: application/json
+
+{
+  "lastName": "Петров",
+  "firstName": "Иван",
+  "middleName": "Анатольевич"
+}
