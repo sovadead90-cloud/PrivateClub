@@ -1,4 +1,4 @@
-POST http://localhost:8081/api/club/members
+POST http://localhost:8081/api/v1/clubs/members
 Content-Type: application/json
 
 {
