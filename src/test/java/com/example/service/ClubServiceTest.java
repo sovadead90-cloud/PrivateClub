@@ -1,19 +1,19 @@
-package com.example;
+package com.example.service;
 
 import com.example.dto.MemberDto;
+import com.example.dto.PassportDto;
+import com.example.exception.InvalidSecretCodeException;
+import com.example.exception.MemberNotFoundException;
 import com.example.model.MemberModel;
 import com.example.model.PassportModel;
 import com.example.repository.MemberRepository;
 import com.example.repository.PassportRepository;
-import com.example.service.ClubService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.web.server.ResponseStatusException;
 
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -28,29 +28,6 @@ public class ClubServiceTest {
     private PassportRepository passportRepository;
     @InjectMocks
     private ClubService clubService;
-
-    @Test
-    public void getAllMembers_Success() {
-        MemberModel member1 = new MemberModel();
-        member1.setLastName("Подопытный1");
-        member1.setFirstName("Иван");
-        member1.setMiddleName("Сергеевич");
-
-        MemberModel member2 = new MemberModel();
-        member2.setLastName("Подопытный2");
-        member2.setFirstName("Пётр");
-        member2.setMiddleName("Алексеевич");
-        when(memberRepository.findAll()).thenReturn(List.of(member1, member2));
-        List<MemberDto> result = clubService.getAllMembers();
-        assertNotNull(result);
-        assertEquals(2, result.size());
-        assertEquals("Подопытный1", result.get(0).lastName());
-        assertEquals("Иван", result.get(0).firstName());
-        assertEquals("Сергеевич", result.get(0).middleName());
-        assertEquals("Подопытный2", result.get(1).lastName());
-        assertEquals("Пётр", result.get(1).firstName());
-        assertEquals("Алексеевич", result.get(1).middleName());
-    }
 
     @Test
     public void getMemberById_Success() {
@@ -72,7 +49,7 @@ public class ClubServiceTest {
     public void getMemberById_NotFound() {
         Long ghostId = 404L;
         when(memberRepository.findById(ghostId)).thenReturn(Optional.empty());
-        assertThrows(ResponseStatusException.class, () ->
+        assertThrows(MemberNotFoundException.class, () ->
                 clubService.getMemberById(ghostId));
     }
 
@@ -90,7 +67,6 @@ public class ClubServiceTest {
         when(passportRepository.findBySecretCode(validCode)).thenReturn(Optional.of(testPassport));
 
         MemberDto result = clubService.checkIn(validCode);
-
         assertNotNull(result);
         assertEquals("Подопытный", result.lastName());
         assertEquals("Руслан", result.firstName());
@@ -101,9 +77,8 @@ public class ClubServiceTest {
     @Test
     public void checkIn_WrongCode() {
         UUID fakeCode = UUID.randomUUID();
-
         when(passportRepository.findBySecretCode(fakeCode)).thenReturn(Optional.empty());
-        assertThrows(ResponseStatusException.class, () ->
+        assertThrows(InvalidSecretCodeException.class, () ->
                 clubService.checkIn(fakeCode));
         verify(passportRepository, never()).save(any());
     }
@@ -118,8 +93,8 @@ public class ClubServiceTest {
         savedMember.setMiddleName("Петрович");
         when(memberRepository.save(any(MemberModel.class))).thenReturn(savedMember);
 
-        UUID generatedCode = clubService.createMember(dto);
-        assertNotNull(generatedCode);
+        PassportDto result = clubService.createMember(dto);
+        assertNotNull(result.secretCode());
         verify(memberRepository, times(1)).save(any(MemberModel.class));
         verify(passportRepository, times(1)).save(any(PassportModel.class));
     }
@@ -129,29 +104,29 @@ public class ClubServiceTest {
         Long wrongId = 999L;
         MemberDto updateDto = new MemberDto("Не_тот_Подопытный", "Сергей", "Петрович");
         when(memberRepository.findById(wrongId)).thenReturn(Optional.empty());
-        assertThrows(ResponseStatusException.class, () ->
+        assertThrows(MemberNotFoundException.class, () ->
                 clubService.updateMember(wrongId, updateDto));
         verify(memberRepository, never()).save(any());
     }
 
     @Test
-    public void updateCode_Success() {
+    public void createCode_Success() {
         Long memberId = 1L;
         MemberModel testMember = new MemberModel();
         testMember.setId(memberId);
         testMember.setLastName("Подопытный2");
         when(memberRepository.findById(memberId)).thenReturn(Optional.of(testMember));
-        UUID newCode = clubService.updateCode(memberId);
+        PassportDto newCode = clubService.createCode(memberId);
         assertNotNull(newCode);
         verify(passportRepository, times(1)).save(any(PassportModel.class));
     }
 
     @Test
-    public void updateCode_MemberNotFound() {
+    public void createCode_MemberNotFound() {
         Long ghostId = 404L;
         when(memberRepository.findById(ghostId)).thenReturn(Optional.empty());
-        assertThrows(ResponseStatusException.class, () ->
-                clubService.updateCode(ghostId));
+        assertThrows(MemberNotFoundException.class, () ->
+                clubService.createCode(ghostId));
         verify(passportRepository, never()).save(any());
     }
 

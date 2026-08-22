@@ -7,7 +7,7 @@ import lombok.Setter;
 import java.util.UUID;
 
 @Entity
-@Table(name = "Passports")
+@Table(name = "passports")
 @Getter
 @Setter
 

@@ -1,8 +1,8 @@
-package com.example;
+package com.example.controller;
 
-import com.example.controller.ClubController;
-
+import com.example.config.WebMappingConfig;
 import com.example.dto.MemberDto;
+import com.example.dto.PassportDto;
 import com.example.service.ClubService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -11,7 +11,6 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-import java.util.List;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -30,24 +29,11 @@ public class ClubControllerTest {
     private ClubService clubService;
 
     @Test
-    public void getAllMembers_ShouldReturnList() throws Exception {
-        List<MemberDto> expectedList = List.of(
-                new MemberDto("Петров", "Иван", "Иванович"),
-                new MemberDto("Иванов", "Пётр", "Петрович"));
-        when(clubService.getAllMembers()).thenReturn(expectedList);
-        mockMvc.perform(get("/api/v1/clubs/members"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.size()").value(2))
-                .andExpect(jsonPath("$[0].lastName").value("Петров"))
-                .andExpect(jsonPath("$[1].lastName").value("Иванов"));
-    }
-
-    @Test
     public void getMemberById_ShouldReturnMember() throws Exception {
         Long memberId = 1L;
         MemberDto expectedDto = new MemberDto("Петров", "Иван", "Иванович");
         when(clubService.getMemberById(memberId)).thenReturn(expectedDto);
-        mockMvc.perform(get("/api/v1/clubs/members/" + memberId))
+        mockMvc.perform(get(WebMappingConfig.CLUB_BASE + WebMappingConfig.MEMBERS + "/" + memberId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.lastName").value("Петров"));
     }
@@ -57,7 +43,7 @@ public class ClubControllerTest {
         UUID testCode = UUID.randomUUID();
         MemberDto expectedDto = new MemberDto("Петров", "Иван", "Иванович");
         when(clubService.checkIn(testCode)).thenReturn(expectedDto);
-        mockMvc.perform(post("/api/v1/clubs/check-in")
+        mockMvc.perform(post(WebMappingConfig.CLUB_BASE + WebMappingConfig.CHECK_IN)
                         .param("secretCode", testCode.toString()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.lastName").value("Петров"));
@@ -65,14 +51,14 @@ public class ClubControllerTest {
 
     @Test
     public void createMember_ShouldReturnGeneratedUuid() throws Exception {
-        UUID generateCode = UUID.randomUUID();
+        PassportDto generateCode = new PassportDto(UUID.randomUUID());
         String json = "{\"lastName\":\"Петров\",\"firstName\":\"Иван\",\"middleName\":\"Иванович\"}";
         when(clubService.createMember(any(MemberDto.class))).thenReturn(generateCode);
-        mockMvc.perform(post("/api/v1/clubs/members")
+        mockMvc.perform(post(WebMappingConfig.CLUB_BASE + WebMappingConfig.MEMBERS)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$").value(generateCode.toString()));
+                .andExpect(jsonPath("$.secretCode").value(generateCode.secretCode().toString()));
     }
 
     @Test
@@ -80,7 +66,7 @@ public class ClubControllerTest {
         Long memberId = 1L;
         String json = "{\"lastName\":\"Петров\",\"firstName\":\"Иван\",\"middleName\":\"Иванович\"}";
         doNothing().when(clubService).updateMember(eq(memberId), any(MemberDto.class));
-        mockMvc.perform(put("/api/v1/clubs/members/" + memberId)
+        mockMvc.perform(put(WebMappingConfig.CLUB_BASE + WebMappingConfig.MEMBERS + "/" + memberId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json))
                 .andExpect(status().isOk());
@@ -90,26 +76,26 @@ public class ClubControllerTest {
     public void deleteMember_ShouldReturnStatusOk() throws Exception {
         Long memberId = 1L;
         doNothing().when(clubService).deleteMember(memberId);
-        mockMvc.perform(delete("/api/v1/clubs/members/" + memberId))
+        mockMvc.perform(delete(WebMappingConfig.CLUB_BASE + WebMappingConfig.MEMBERS + "/" + memberId))
                 .andExpect(status().isOk());
     }
 
     @Test
     public void updateCode_ShouldReturnNewUuid() throws Exception {
         Long memberId = 1L;
-        UUID newCode = UUID.randomUUID();
-        when(clubService.updateCode(memberId)).thenReturn(newCode);
-        mockMvc.perform(post("/api/v1/clubs/codes")
+        PassportDto newCode = new PassportDto(UUID.randomUUID());
+        when(clubService.createCode(memberId)).thenReturn(newCode);
+        mockMvc.perform(post(WebMappingConfig.CLUB_BASE + WebMappingConfig.CODES)
                         .param("memberId", memberId.toString()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$").value(newCode.toString()));
+                .andExpect(jsonPath("$.secretCode").value(newCode.secretCode().toString()));
     }
 
     @Test
     public void deleteCode_ShouldReturnStatusOk() throws Exception {
         UUID codeToDelete = UUID.randomUUID();
         doNothing().when(clubService).deleteCode(codeToDelete);
-        mockMvc.perform(delete("/api/v1/clubs/codes")
+        mockMvc.perform(delete(WebMappingConfig.CLUB_BASE + WebMappingConfig.CODES)
                         .param("secretCode", codeToDelete.toString()))
                 .andExpect(status().isOk());
     }

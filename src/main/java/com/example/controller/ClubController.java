@@ -1,55 +1,51 @@
 package com.example.controller;
 
+import com.example.config.WebMappingConfig;
 import com.example.dto.MemberDto;
+import com.example.dto.PassportDto;
 import com.example.service.ClubService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/api/v1/clubs")
+@RequestMapping(WebMappingConfig.CLUB_BASE)
 @RequiredArgsConstructor
 public class ClubController {
     private final ClubService clubService;
 
-    @GetMapping("/members")
-    public List<MemberDto> getAllMembers() {
-        return clubService.getAllMembers();
-    }
-
-    @GetMapping("/members/{id}")
+    @GetMapping(WebMappingConfig.MEMBER_BY_ID)
     public MemberDto getMemberById(@PathVariable Long id) {
         return clubService.getMemberById(id);
     }
 
-    @PostMapping("/check-in")
+    @PostMapping(WebMappingConfig.CHECK_IN)
     public MemberDto checkIn(@RequestParam UUID secretCode) {
         return clubService.checkIn(secretCode);
     }
 
-    @PostMapping("/members")
-    public UUID createMember(@RequestBody MemberDto dto) {
+    @PostMapping(WebMappingConfig.MEMBERS)
+    public PassportDto createMember(@RequestBody MemberDto dto) {
         return clubService.createMember(dto);
     }
 
-    @PutMapping("/members/{id}")
+    @PutMapping(WebMappingConfig.MEMBER_BY_ID)
     public void updateMember(@PathVariable Long id, @RequestBody MemberDto dto) {
         clubService.updateMember(id, dto);
     }
 
-    @DeleteMapping("/members/{id}")
+    @DeleteMapping(WebMappingConfig.MEMBER_BY_ID)
     public void deleteMember(@PathVariable Long id) {
         clubService.deleteMember(id);
     }
 
-    @PostMapping("/codes")
-    public UUID updateCode(@RequestParam Long memberId) {
-        return clubService.updateCode(memberId);
+    @PostMapping(WebMappingConfig.CODES)
+    public PassportDto updateCode(@RequestParam Long memberId) {
+        return clubService.createCode(memberId);
     }
 
-    @DeleteMapping("/codes")
+    @DeleteMapping(WebMappingConfig.CODES)
     public void deleteCode(@RequestParam UUID secretCode) {
         clubService.deleteCode(secretCode);
     }
